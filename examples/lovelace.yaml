@@ -1,13 +1,11 @@
 type: custom:dreo-humidifier-card
 name: Schlafzimmer Luftbefeuchter
-# image: /local/dreo-humidifier-card/dreo-hhm021.webp   # nur bei manueller Installation nötig
-# humidity_entity: sensor.schlafzimmer_luftfeuchte      # optional
-# water_low_is_on: true                                 # auf false setzen, falls umgekehrt gemeldet
 entities:
-  display_light: switch.schlafzimmer_luftbefeuchter_schlafzimmer_display_beleuchtung
+  humidifier: humidifier.schlafzimmer_luftbefeuchter_schlafzimmer_luftbefeuchter
   mist_level: select.schlafzimmer_luftbefeuchter_schlafzimmer_nebelstufe
   mist_level_number: number.schlafzimmer_luftbefeuchter_schlafzimmer_nebelstufe
   timer_on: number.schlafzimmer_luftbefeuchter_schlafzimmer_timer_ein
   timer_off: number.schlafzimmer_luftbefeuchter_schlafzimmer_timer_aus
+  display_light: switch.schlafzimmer_luftbefeuchter_schlafzimmer_display_beleuchtung
   ambient_light: light.schlafzimmer_luftbefeuchter_schlafzimmer_umgebungslicht
   water_level: binary_sensor.schlafzimmer_luftbefeuchter_schlafzimmer_wasserstand
