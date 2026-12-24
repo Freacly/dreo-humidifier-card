@@ -1,0 +1,7 @@
+{
+  "name": "Dreo Luftbefeuchter Karte",
+  "render_readme": true,
+  "filename": "dreo-humidifier-card.js",
+  "content_in_root": false,
+  "homeassistant": "2024.1.0"
+}
