@@ -45,6 +45,8 @@ entities:
   ambient_light: light.schlafzimmer_luftbefeuchter_schlafzimmer_umgebungslicht
   water_level: binary_sensor.schlafzimmer_luftbefeuchter_schlafzimmer_wasserstand
 ```
+<img width="451" height="546" alt="image" src="https://github.com/user-attachments/assets/18ff05b3-c2ac-4b25-beb5-35999ae99f64" />
+
 
 ### Optionen
 
