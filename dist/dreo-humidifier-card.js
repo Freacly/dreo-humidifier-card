@@ -1,74 +1,131 @@
 /**
- * Dreo Luftbefeuchter Karte (Modell HHM021 / 311) für Home Assistant
- * Version 1.0.0 – MIT-Lizenz
- *
- * Eigenständige Lovelace-Karte ohne Build-Schritt. Es werden nur die
- * Entitäten angezeigt und gesteuert, die in der Konfiguration angegeben sind.
+ * Dreo Luftbefeuchter Karte (HHM021 / 311) für Home Assistant
+ * Version 1.1.0 – MIT-Lizenz
  */
 
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.1.0";
 const CARD_TAG = "dreo-humidifier-card";
 const DEFAULT_IMAGE = "/hacsfiles/dreo-humidifier-card/dreo-hhm021.webp";
 
+const TEXTS = {
+  de: {
+    mist: "Nebelstufe",
+    timers: "Timer",
+    timer_on: "Einschalten",
+    timer_off: "Ausschalten",
+    power: "Luftbefeuchter",
+    on_label: "Ein",
+    off_label: "Aus",
+    off_short: "aus",
+    lights: "Beleuchtung",
+    display: "Display",
+    ambient: "Umgebungslicht",
+    water_low: "Wasser nachfüllen",
+    water_ok: "Wasserstand OK",
+    water_unknown: "Wasser unbekannt",
+    missing: "Entität nicht gefunden",
+    values: {
+      normal: "Normal",
+      auto: "Auto",
+      sleep: "Schlafen",
+      low: "Niedrig",
+      medium: "Mittel",
+      high: "Hoch",
+      on: "An",
+      off: "Aus",
+    },
+  },
+  en: {
+    mist: "Mist level",
+    timers: "Timer",
+    timer_on: "Turn on",
+    timer_off: "Turn off",
+    power: "Humidifier",
+    on_label: "On",
+    off_label: "Off",
+    off_short: "off",
+    lights: "Lighting",
+    display: "Display",
+    ambient: "Ambient light",
+    water_low: "Refill water",
+    water_ok: "Water OK",
+    water_unknown: "Water unknown",
+    missing: "Entity not found",
+    values: {
+      normal: "Normal",
+      auto: "Auto",
+      sleep: "Sleep",
+      low: "Low",
+      medium: "Medium",
+      high: "High",
+      on: "On",
+      off: "Off",
+    },
+  },
+};
+
 const STYLE = `
   :host { display: block; }
-  ha-card { padding: 16px; color: var(--primary-text-color); }
+  ha-card { padding: 14px 16px; color: var(--primary-text-color); }
 
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
-  .title { font-size: 1.15em; font-weight: 500; }
-  .chip {
-    font-size: 0.8em; padding: 4px 10px; border-radius: 999px;
-    background: var(--secondary-background-color); white-space: nowrap;
-  }
-  .chip.ok  { background: rgba(3, 169, 244, 0.15); color: #0288d1; }
-  .chip.low { background: rgba(244, 67, 54, 0.15); color: #d32f2f; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .thumb { width: 52px; height: 52px; object-fit: contain; flex: 0 0 auto;
+           filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15)); }
+  .head-text { flex: 1; min-width: 0; }
+  .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status { font-size: 1.5em; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+  .sub { font-size: 0.72em; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.05em; }
 
-  .hero {
-    display: flex; align-items: center; gap: 16px; padding: 12px;
-    border-radius: 16px; margin-bottom: 16px;
-    background: linear-gradient(135deg, rgba(3, 169, 244, 0.18), rgba(0, 188, 212, 0.04));
-  }
-  .hero img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.15)); }
-  .hero.noimg img { display: none; }
-  .hero .info { flex: 1; min-width: 0; }
-  .hero .big { font-size: 1.9em; font-weight: 600; line-height: 1.1; }
-  .hero .sub { opacity: 0.7; font-size: 0.9em; margin-top: 4px; }
+  .chip { font-size: 0.75em; padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+          background: var(--secondary-background-color); }
+  .chip.ok  { background: rgba(3,169,244,0.15); color: #0288d1; }
+  .chip.low { background: rgba(244,67,54,0.15); color: #d32f2f; }
 
-  .section { margin-bottom: 14px; }
-  .label {
-    font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.06em;
-    opacity: 0.6; margin-bottom: 6px;
-  }
+  .power { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
+  .modes { display: flex; gap: 6px; flex: 1; }
+  .modes button { flex: 1; min-width: 0; padding: 6px 4px; }
+  .power-btn { min-width: 110px; }
 
   button {
-    font: inherit; cursor: pointer; color: inherit;
+    font: inherit; font-size: 0.9em; cursor: pointer; color: inherit;
     background: var(--card-background-color, #fff);
     border: 1px solid var(--divider-color, #ddd);
-    border-radius: 12px; padding: 8px 12px; transition: background 0.15s, border-color 0.15s;
+    border-radius: 12px; padding: 8px 10px;
+    transition: background 0.15s, border-color 0.15s;
   }
   button:hover { border-color: #03a9f4; }
   button:disabled { opacity: 0.4; cursor: default; }
   button.active { background: #03a9f4; border-color: #03a9f4; color: #fff; }
 
-  .segments { display: flex; gap: 6px; flex-wrap: wrap; }
-  .segments button { min-width: 44px; }
-
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
-  .stepper { display: flex; align-items: center; gap: 6px; }
-  .stepper button { padding: 6px 12px; min-width: 40px; }
-  .stepper .val { min-width: 72px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
-
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile {
-    display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px;
-    background: var(--secondary-background-color, #f2f2f2);
-  }
-  .tile .name { font-size: 0.9em; opacity: 0.8; }
-  .tile button { width: 100%; }
+  .section { margin-bottom: 12px; }
+  .row { display: flex; justify-content: space-between; align-items: center; font-size: 0.9em; }
+  .label { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin-bottom: 4px; }
+  .val { font-variant-numeric: tabular-nums; font-weight: 500; }
 
   input[type=range] { width: 100%; accent-color: #03a9f4; margin: 4px 0; }
+  .slider-row { padding: 4px 0; }
+
+  details.timers { border-top: 1px solid var(--divider-color, #ddd); padding-top: 8px; margin-bottom: 12px; }
+  details summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px;
+    font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; padding: 4px 0;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary .summary-val { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 1.05em; opacity: 0.9; }
+  details summary::after { content: "▾"; transition: transform 0.2s; }
+  details[open] summary::after { transform: rotate(180deg); }
+  details .slider-row:first-of-type { margin-top: 6px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile {
+    display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px;
+    background: var(--secondary-background-color, #f2f2f2);
+  }
+  .tile .name { font-size: 0.82em; opacity: 0.8; white-space: normal; }
+  .tile button { width: 100%; }
+
   .hidden { display: none !important; }
-  .error { color: var(--error-color, #d32f2f); padding: 8px 0; }
+  .error { color: var(--error-color, #d32f2f); font-size: 0.85em; padding: 6px 0; }
 `;
 
 class DreoHumidifierCard extends HTMLElement {
@@ -76,26 +133,23 @@ class DreoHumidifierCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._built = false;
+    this._lang = "en";
 
-    // Zentrale Event-Delegation über data-action Attribute
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
     this.shadowRoot.addEventListener("input", (ev) => this._onInput(ev));
-  }
-
-  static getConfigElement() {
-    return document.createElement("div");
   }
 
   static getStubConfig() {
     return {
       name: "Schlafzimmer Luftbefeuchter",
       entities: {
-        display_light: "switch.schlafzimmer_luftbefeuchter_schlafzimmer_display_beleuchtung",
+        humidifier: "humidifier.schlafzimmer_luftbefeuchter_schlafzimmer_luftbefeuchter",
         mist_level: "select.schlafzimmer_luftbefeuchter_schlafzimmer_nebelstufe",
         mist_level_number: "number.schlafzimmer_luftbefeuchter_schlafzimmer_nebelstufe",
         timer_on: "number.schlafzimmer_luftbefeuchter_schlafzimmer_timer_ein",
         timer_off: "number.schlafzimmer_luftbefeuchter_schlafzimmer_timer_aus",
+        display_light: "switch.schlafzimmer_luftbefeuchter_schlafzimmer_display_beleuchtung",
         ambient_light: "light.schlafzimmer_luftbefeuchter_schlafzimmer_umgebungslicht",
         water_level: "binary_sensor.schlafzimmer_luftbefeuchter_schlafzimmer_wasserstand",
       },
@@ -114,68 +168,94 @@ class DreoHumidifierCard extends HTMLElement {
       ...config,
     };
     this._built = false;
-    if (this._hass) this._ensureBuilt();
+    if (this._hass) this.hass = this._hass;
   }
 
   set hass(hass) {
     this._hass = hass;
     if (!this._config) return;
-    this._ensureBuilt();
+    const lang = this._getLang();
+    if (!this._built || lang !== this._lang) {
+      this._lang = lang;
+      this._buildDom();
+      this._built = true;
+    }
     this._update();
   }
 
   getCardSize() {
-    return 7;
+    return 5;
   }
 
   // ---------------------------------------------------------------------------
-  // DOM-Aufbau (einmalig, Updates danach nur über _update)
+  // Sprache
   // ---------------------------------------------------------------------------
 
-  _ensureBuilt() {
-    if (!this._built) {
-      this._buildDom();
-      this._built = true;
-    }
+  _getLang() {
+    const raw = (this._hass && (this._hass.language || (this._hass.locale && this._hass.locale.language))) || "en";
+    return String(raw).toLowerCase().startsWith("de") ? "de" : "en";
   }
+
+  _t(key) {
+    return (TEXTS[this._lang] && TEXTS[this._lang][key]) || TEXTS.en[key] || key;
+  }
+
+  // Übersetzt Zustandswerte wie "low" oder "medium" in die HA-Sprache
+  _value(raw) {
+    const key = String(raw).toLowerCase();
+    const dict = TEXTS[this._lang].values;
+    return dict[key] !== undefined ? dict[key] : String(raw);
+  }
+
+  // ---------------------------------------------------------------------------
+  // DOM-Aufbau (einmalig, bei Sprachwechsel neu)
+  // ---------------------------------------------------------------------------
 
   _buildDom() {
     const c = this._config;
     const e = c.entities;
     const hasImage = c.show_image && c.image;
+    const hasMist = e.mist_level || e.mist_level_number;
+    const hasPower = e.humidifier;
+    const hasTimers = e.timer_on || e.timer_off;
+    const hasLights = e.display_light || e.ambient_light;
+    const esc = (v) => this._escape(v);
 
-    const mistSection = e.mist_level || e.mist_level_number ? `
-      <div class="section">
-        <div class="label">Nebelstufe</div>
-        ${e.mist_level ? `<div class="segments" data-role="mist-segments"></div>` : ""}
-        ${e.mist_level_number && !e.mist_level ? `
-          <div class="row">
-            <input type="range" data-role="mist-range" data-entity="${e.mist_level_number}">
-            <span data-role="mist-range-value" class="val"></span>
-          </div>` : ""}
+    const powerBlock = hasPower ? `
+      <div class="power">
+        <button class="power-btn" data-action="power" data-entity="${esc(e.humidifier)}" data-role="power-btn"></button>
+        <div class="modes" data-role="modes"></div>
       </div>` : "";
 
-    const timerSection = e.timer_on || e.timer_off ? `
+    const mistBlock = e.mist_level_number ? `
       <div class="section">
-        <div class="label">Timer</div>
-        ${e.timer_on ? this._timerRow("Einschalten", e.timer_on, "timer-on") : ""}
-        ${e.timer_off ? this._timerRow("Ausschalten", e.timer_off, "timer-off") : ""}
+        ${this._sliderRow(this._t("mist"), e.mist_level_number, "mist-range")}
       </div>` : "";
 
-    const lightSection = e.display_light || e.ambient_light ? `
+    const timerBlock = hasTimers ? `
+      <details class="timers" data-role="timers">
+        <summary>
+          <span>${this._t("timers")}</span>
+          <span class="summary-val" data-role="timer-summary"></span>
+        </summary>
+        ${e.timer_on ? this._sliderRow(this._t("timer_on"), e.timer_on, "timer-on") : ""}
+        ${e.timer_off ? this._sliderRow(this._t("timer_off"), e.timer_off, "timer-off") : ""}
+      </details>` : "";
+
+    const lightBlock = hasLights ? `
       <div class="section">
-        <div class="label">Beleuchtung</div>
+        <div class="label">${this._t("lights")}</div>
         <div class="grid">
           ${e.display_light ? `
             <div class="tile">
-              <div class="name">Display</div>
-              <button data-action="toggle" data-entity="${e.display_light}" data-role="display-btn">–</button>
+              <div class="name">${this._t("display")}</div>
+              <button data-action="toggle" data-entity="${esc(e.display_light)}" data-role="display-btn"></button>
             </div>` : ""}
           ${e.ambient_light ? `
             <div class="tile">
-              <div class="name">Umgebungslicht</div>
-              <button data-action="toggle" data-entity="${e.ambient_light}" data-role="ambient-btn">–</button>
-              <input type="range" min="1" max="100" value="50" data-role="ambient-range" data-entity="${e.ambient_light}">
+              <div class="name">${this._t("ambient")}</div>
+              <button data-action="toggle" data-entity="${esc(e.ambient_light)}" data-role="ambient-btn"></button>
+              <input type="range" min="1" max="100" data-role="ambient-range" data-entity="${esc(e.ambient_light)}">
             </div>` : ""}
         </div>
       </div>` : "";
@@ -183,33 +263,30 @@ class DreoHumidifierCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <ha-card>
-        <div class="header">
-          <div class="title">${this._escape(c.name)}</div>
+        <div class="head">
+          ${hasImage ? `<img class="thumb" src="${esc(c.image)}" alt="">` : ""}
+          <div class="head-text">
+            <div class="name">${esc(c.name)}</div>
+            ${hasMist ? `<div class="status" data-role="mist-status">–</div><div class="sub">${this._t("mist")}</div>` : ""}
+          </div>
           <div class="chip hidden" data-role="water-chip"></div>
         </div>
-        <div class="hero ${hasImage ? "" : "noimg"}">
-          ${hasImage ? `<img src="${this._escape(c.image)}" alt="Dreo Luftbefeuchter">` : ""}
-          <div class="info">
-            <div class="big" data-role="hero-big">–</div>
-            <div class="sub" data-role="hero-sub"></div>
-          </div>
-        </div>
-        ${mistSection}
-        ${timerSection}
-        ${lightSection}
+        ${powerBlock}
+        ${mistBlock}
+        ${timerBlock}
+        ${lightBlock}
         <div class="error hidden" data-role="error"></div>
       </ha-card>`;
   }
 
-  _timerRow(label, entityId, role) {
+  _sliderRow(label, entity, role) {
     return `
-      <div class="row">
-        <span>${label}</span>
-        <div class="stepper">
-          <button data-action="step" data-entity="${entityId}" data-dir="-1" aria-label="${label} verringern">−</button>
-          <span class="val" data-role="${role}"></span>
-          <button data-action="step" data-entity="${entityId}" data-dir="1" aria-label="${label} erhöhen">+</button>
+      <div class="slider-row">
+        <div class="row">
+          <span class="label" style="margin:0">${label}</span>
+          <span class="val" data-role="${role}-value"></span>
         </div>
+        <input type="range" data-role="${role}" data-entity="${this._escape(entity)}">
       </div>`;
   }
 
@@ -221,116 +298,130 @@ class DreoHumidifierCard extends HTMLElement {
     const h = this._hass;
     const e = this._config.entities;
     const q = (sel) => this.shadowRoot.querySelector(sel);
-    const state = (id) => (id ? h.states[id] : undefined);
+    const st = (id) => (id ? h.states[id] : undefined);
+    const focused = (el) => el && this.shadowRoot.activeElement === el;
 
     // Wasserstand
-    const waterChip = q('[data-role="water-chip"]');
-    if (e.water_level) {
-      const st = state(e.water_level);
-      waterChip.classList.remove("hidden");
-      if (!st || st.state === "unavailable" || st.state === "unknown") {
-        waterChip.className = "chip";
-        waterChip.textContent = "Wasser: unbekannt";
+    const water = q('[data-role="water-chip"]');
+    if (water && e.water_level) {
+      const s = st(e.water_level);
+      water.classList.remove("hidden");
+      if (!s || s.state === "unavailable" || s.state === "unknown") {
+        water.className = "chip";
+        water.textContent = this._t("water_unknown");
       } else {
-        const low = (st.state === "on") === this._config.water_low_is_on;
-        waterChip.className = `chip ${low ? "low" : "ok"}`;
-        waterChip.textContent = low ? "Wasser nachfüllen" : "Wasserstand OK";
+        const low = (s.state === "on") === this._config.water_low_is_on;
+        water.className = `chip ${low ? "low" : "ok"}`;
+        water.textContent = low ? this._t("water_low") : this._t("water_ok");
       }
     }
 
-    // Hero: Nebelstufe als Hauptanzeige, optional Luftfeuchte aus eigenem Sensor
-    const mistSt = state(e.mist_level) || state(e.mist_level_number);
-    const humSt = state(this._config.humidity_entity);
-    q('[data-role="hero-big"]').textContent = humSt
-      ? `${humSt.state} %`
-      : mistSt ? this._formatState(mistSt) : "–";
-    q('[data-role="hero-sub"]').textContent = humSt
-      ? `Luftfeuchte · Nebelstufe ${mistSt ? this._formatState(mistSt) : "–"}`
-      : "Aktuelle Nebelstufe";
+    // Nebelstufe als Status (übersetzt), Fallback auf Zahlenwert
+    const mistStatus = q('[data-role="mist-status"]');
+    if (mistStatus) {
+      const sel = st(e.mist_level);
+      const num = st(e.mist_level_number);
+      if (sel) mistStatus.textContent = this._value(sel.state);
+      else if (num) mistStatus.textContent = String(num.state);
+      else mistStatus.textContent = "–";
+    }
 
-    // Nebelstufe: Auswahl-Buttons aus den Optionen der select-Entität
-    if (e.mist_level) {
-      const segs = q('[data-role="mist-segments"]');
-      const st = state(e.mist_level);
-      const options = (st && st.attributes.options) || [];
-      const current = st ? st.state : null;
-      segs.innerHTML = options
-        .map((opt) => `<button data-action="mist" data-entity="${e.mist_level}" data-value="${this._escape(opt)}"
-            class="${opt === current ? "active" : ""}" aria-pressed="${opt === current}">${this._escape(opt)}</button>`)
+    // Luftbefeuchter: Ein/Aus
+    const hum = st(e.humidifier);
+    const powerBtn = q('[data-role="power-btn"]');
+    if (powerBtn) {
+      const on = hum?.state === "on";
+      powerBtn.textContent = `${this._t("power")}: ${on ? this._t("on_label") : this._t("off_label")}`;
+      powerBtn.classList.toggle("active", on);
+      powerBtn.disabled = !hum || hum.state === "unavailable";
+    }
+
+    // Luftbefeuchter: Modi aus den verfügbaren Modi der Entität
+    const modesEl = q('[data-role="modes"]');
+    if (modesEl && hum) {
+      const modes = hum.attributes.available_modes || [];
+      const current = hum.attributes.mode;
+      modesEl.innerHTML = modes
+        .map((m) => `
+          <button data-action="mode" data-entity="${this._escape(e.humidifier)}" data-value="${this._escape(m)}"
+                  class="${m === current ? "active" : ""}" aria-pressed="${m === current}">
+            ${this._escape(this._value(m))}
+          </button>`)
         .join("");
     }
 
-    // Nebelstufe als Schieberegler (nur wenn keine select-Entität vorhanden)
-    if (e.mist_level_number && !e.mist_level) {
-      const range = q('[data-role="mist-range"]');
-      const valueEl = q('[data-role="mist-range-value"]');
-      const st = state(e.mist_level_number);
-      if (st) {
-        range.min = st.attributes.min ?? 1;
-        range.max = st.attributes.max ?? 9;
-        range.step = st.attributes.step ?? 1;
-        if (this.shadowRoot.activeElement !== range) range.value = st.state;
-        valueEl.textContent = st.state;
-      }
-    }
+    // Slider: Nebelstufe und Timer
+    this._setSlider("mist-range", st(e.mist_level_number), false);
+    this._setSlider("timer-on", st(e.timer_on), true);
+    this._setSlider("timer-off", st(e.timer_off), true);
 
-    // Timer
-    this._setTimer("timer-on", state(e.timer_on));
-    this._setTimer("timer-off", state(e.timer_off));
+    // Timer-Zusammenfassung im ausklappbaren Kopf
+    const summary = q('[data-role="timer-summary"]');
+    if (summary) {
+      const on = st(e.timer_on);
+      const off = st(e.timer_off);
+      const parts = [];
+      if (on) parts.push(`${this._t("on_label")} ${this._fmt(on.state, on.attributes.unit_of_measurement, true)}`);
+      if (off) parts.push(`${this._t("off_label")} ${this._fmt(off.state, off.attributes.unit_of_measurement, true)}`);
+      summary.textContent = parts.join(" · ");
+    }
 
     // Display-Beleuchtung
     const dispBtn = q('[data-role="display-btn"]');
-    if (dispBtn) {
-      const st = state(e.display_light);
-      const on = st?.state === "on";
-      dispBtn.textContent = on ? "An" : "Aus";
-      dispBtn.classList.toggle("active", on);
-      dispBtn.disabled = !st || st.state === "unavailable";
-    }
+    if (dispBtn) this._setToggle(dispBtn, st(e.display_light));
 
     // Umgebungslicht
     const ambBtn = q('[data-role="ambient-btn"]');
     if (ambBtn) {
-      const st = state(e.ambient_light);
-      const on = st?.state === "on";
-      ambBtn.textContent = on ? "An" : "Aus";
-      ambBtn.classList.toggle("active", on);
-      ambBtn.disabled = !st || st.state === "unavailable";
+      const s = st(e.ambient_light);
+      this._setToggle(ambBtn, s);
       const range = q('[data-role="ambient-range"]');
-      if (st && st.attributes.brightness != null) {
-        range.parentElement.style.display = "";
-        if (this.shadowRoot.activeElement !== range) {
-          range.value = Math.round((st.attributes.brightness / 255) * 100);
+      if (range) {
+        if (s && s.attributes.brightness != null) {
+          range.style.display = "";
+          if (!focused(range)) range.value = Math.round((s.attributes.brightness / 255) * 100);
+        } else {
+          range.style.display = "none";
         }
-      } else {
-        range.style.display = "none";
       }
     }
 
     // Fehlermeldung, falls eine konfigurierte Entität fehlt
     const missing = Object.entries(e)
-      .filter(([, id]) => id && !state(id))
+      .filter(([, id]) => id && !st(id))
       .map(([key, id]) => `${key}: ${id}`);
     const errEl = q('[data-role="error"]');
-    if (missing.length) {
-      errEl.classList.remove("hidden");
-      errEl.textContent = `Entität nicht gefunden – ${missing.join(", ")}`;
-    } else {
-      errEl.classList.add("hidden");
+    if (errEl) {
+      if (missing.length) {
+        errEl.classList.remove("hidden");
+        errEl.textContent = `${this._t("missing")} – ${missing.join(", ")}`;
+      } else {
+        errEl.classList.add("hidden");
+      }
     }
   }
 
-  _setTimer(role, st) {
-    const el = this.shadowRoot.querySelector(`[data-role="${role}"]`);
-    if (!el || !st) return;
-    const value = Number(st.state);
-    const unit = st.attributes.unit_of_measurement || "";
-    el.textContent = value === 0 ? "aus" : `${st.state} ${unit}`.trim();
+  _setSlider(role, s, zeroAsOff) {
+    const input = this.shadowRoot.querySelector(`[data-role="${role}"]`);
+    const label = this.shadowRoot.querySelector(`[data-role="${role}-value"]`);
+    if (!input || !s) return;
+    input.min = s.attributes.min ?? 0;
+    input.max = s.attributes.max ?? 100;
+    input.step = s.attributes.step ?? 1;
+    if (this.shadowRoot.activeElement !== input) input.value = s.state;
+    if (label) label.textContent = this._fmt(s.state, s.attributes.unit_of_measurement, zeroAsOff);
   }
 
-  _formatState(st) {
-    const unit = st.attributes.unit_of_measurement;
-    return unit ? `${st.state} ${unit}` : st.state;
+  _setToggle(btn, s) {
+    const on = s?.state === "on";
+    btn.textContent = on ? this._t("on_label") : this._t("off_label");
+    btn.classList.toggle("active", on);
+    btn.disabled = !s || s.state === "unavailable";
+  }
+
+  _fmt(value, unit, zeroAsOff) {
+    if (zeroAsOff && Number(value) === 0) return this._t("off_short");
+    return unit ? `${value} ${unit}` : `${value}`;
   }
 
   // ---------------------------------------------------------------------------
@@ -338,32 +429,23 @@ class DreoHumidifierCard extends HTMLElement {
   // ---------------------------------------------------------------------------
 
   _onClick(ev) {
-    const btn = ev.target.closest("[data-action]");
-    if (!btn || btn.disabled) return;
+    const btn = ev.target.closest && ev.target.closest("[data-action]");
+    if (!btn || btn.disabled || !this._hass) return;
     const entity = btn.dataset.entity;
 
     switch (btn.dataset.action) {
-      case "mist":
-        this._callService("select", "select_option", { entity_id: entity, option: btn.dataset.value });
-        break;
-
-      case "toggle": {
-        const domain = entity.split(".")[0];
-        this._callService(domain, "toggle", { entity_id: entity });
+      case "power": {
+        const s = this._hass.states[entity];
+        const service = s && s.state === "on" ? "turn_off" : "turn_on";
+        this._call("humidifier", service, { entity_id: entity });
         break;
       }
-
-      case "step": {
-        const st = this._hass.states[entity];
-        if (!st) return;
-        const min = Number(st.attributes.min ?? 0);
-        const max = Number(st.attributes.max ?? 1440);
-        const step = Number(st.attributes.step ?? 1);
-        const dir = Number(btn.dataset.dir);
-        const next = Math.min(max, Math.max(min, Number(st.state) + dir * step));
-        this._callService("number", "set_value", { entity_id: entity, value: next });
+      case "mode":
+        this._call("humidifier", "set_mode", { entity_id: entity, mode: btn.dataset.value });
         break;
-      }
+      case "toggle":
+        this._call(entity.split(".")[0], "toggle", { entity_id: entity });
+        break;
       default:
         break;
     }
@@ -371,26 +453,28 @@ class DreoHumidifierCard extends HTMLElement {
 
   _onChange(ev) {
     const el = ev.target;
-    if (el.dataset.role === "mist-range") {
-      this._callService("number", "set_value", { entity_id: el.dataset.entity, value: Number(el.value) });
+    const role = el.dataset.role;
+    if (["mist-range", "timer-on", "timer-off"].includes(role)) {
+      this._call("number", "set_value", { entity_id: el.dataset.entity, value: Number(el.value) });
     }
-    if (el.dataset.role === "ambient-range") {
-      const pct = Number(el.value);
-      this._callService("light", "turn_on", {
-        entity_id: el.dataset.entity,
-        brightness_pct: pct,
-      });
+    if (role === "ambient-range") {
+      this._call("light", "turn_on", { entity_id: el.dataset.entity, brightness_pct: Number(el.value) });
     }
   }
 
   _onInput(ev) {
     const el = ev.target;
-    if (el.dataset.role === "mist-range") {
-      this.shadowRoot.querySelector('[data-role="mist-range-value"]').textContent = el.value;
+    const role = el.dataset.role;
+    if (["mist-range", "timer-on", "timer-off"].includes(role)) {
+      const s = this._hass && this._hass.states[el.dataset.entity];
+      const label = this.shadowRoot.querySelector(`[data-role="${role}-value"]`);
+      if (label) {
+        label.textContent = this._fmt(el.value, s && s.attributes.unit_of_measurement, role !== "mist-range");
+      }
     }
   }
 
-  _callService(domain, service, data) {
+  _call(domain, service, data) {
     if (!this._hass) return;
     this._hass.callService(domain, service, data).catch((err) => {
       console.error(`${CARD_TAG}: Dienstaufruf ${domain}.${service} fehlgeschlagen`, err);
@@ -417,7 +501,7 @@ window.customCards.push({
   name: "Dreo Luftbefeuchter Karte",
   description: "Steuert und visualisiert den Dreo Luftbefeuchter (HHM021 / 311).",
   preview: false,
-  documentationURL: "https://github.com/freacly/dreo-humidifier-card",
+  documentationURL: "https://github.com/Freacly/dreo-humidifier-card",
 });
 
 console.info(
